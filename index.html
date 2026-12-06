@@ -1,18 +1,17 @@
+
 <!DOCTYPE html>
 <html lang="pt-BR">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#08121e">
+  <meta name="description" content="AquaTrack — acompanhe seus registros de hidratação.">
+  <title>AquaTrack — Monitoramento de hidratação</title>
+  <link rel="stylesheet" href="./style.css">
+</head>
 
-  <head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-    <meta name="theme-color" content="#08121e">
-    <meta name="description" content="AquaTrack — acompanhe seus registros de hidratação.">
-    <title>AquaTrack — Monitoramento de hidratação</title>
-    <link rel="stylesheet" href="./style.css">
-
-  </head>
-    
-  <body>
-  <div class="app">
+<body>
+<div class="app">
 
   <!-- TELA INICIAL -->
   <section id="welcomeScreen" class="welcome-screen">
@@ -26,13 +25,25 @@
       <p class="eyebrow">SEU ESPAÇO DE HIDRATAÇÃO</p>
       <h2>Vamos começar?</h2>
       <p class="welcome-description">
-        Antes de continuar, queremos conhecer um pouco sobre você.
-        Informe seu peso para personalizar seu perfil.
+        Informe alguns dados para configurar seu perfil no AquaTrack.
       </p>
 
       <form id="profileForm">
-        <label for="weightInput">Qual é o seu peso atual?</label>
+        <label for="ageInput">Qual é a sua idade?</label>
+        <div class="weight-input">
+          <input
+            type="number"
+            id="ageInput"
+            placeholder="Ex.: 16"
+            min="4"
+            max="120"
+            step="1"
+            required
+          >
+          <span>anos</span>
+        </div>
 
+        <label for="weightInput">Qual é o seu peso atual?</label>
         <div class="weight-input">
           <input
             type="number"
@@ -46,12 +57,21 @@
           <span>kg</span>
         </div>
 
-        <p class="input-hint">Você poderá atualizar essa informação depois.</p>
+        <label for="sexInput">Sexo utilizado na tabela de referência</label>
+        <select id="sexInput" required>
+          <option value="">Selecione</option>
+          <option value="masculino">Masculino</option>
+          <option value="feminino">Feminino</option>
+        </select>
+
+        <p class="input-hint">
+          Você poderá atualizar essas informações depois.
+        </p>
 
         <p id="profileError" class="profile-error"></p>
 
         <button type="submit" class="start-btn">
-          Começar a acompanhar →
+          Calcular minha estimativa →
         </button>
       </form>
     </div>
@@ -209,20 +229,23 @@
             <div class="profile-avatar">👤</div>
             <div>
               <strong id="profileWeight">0 kg</strong>
-              <p class="muted">Peso cadastrado</p>
+              <p class="muted" id="profileDetails">Idade e sexo não informados</p>
             </div>
           </div>
 
           <button id="editWeight" class="secondary-btn">
-            ✎ Atualizar peso
+            ✎ Editar perfil
           </button>
 
           <div class="settings-divider"></div>
 
           <h2>Meta diária</h2>
           <p class="muted">
-            Escolha uma meta de acompanhamento adequada às suas necessidades.
+            A meta inicial é calculada por uma fórmula experimental.
+            Você pode alterá-la manualmente abaixo.
           </p>
+
+          <p class="muted" id="goalSource"></p>
 
           <div class="goal-input">
             <input
@@ -307,13 +330,12 @@
       <footer>
         <div class="footer-brand">💧 AquaTrack</div>
         <p>Acompanhe seus hábitos. Cuide de você.</p>
-        <small>Seus dados ficam armazenados neste navegador.</small>
+        <small>Seus dados ficam armazenados neste dispositivo.</small>
       </footer>
     </main>
   </div>
 </div>
-    <script  src="./script.js"></script>
 
-  </body>
-  
+<script type="module" src="./script.js"></script>
+</body>
 </html>
