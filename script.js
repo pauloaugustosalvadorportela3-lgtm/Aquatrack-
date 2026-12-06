@@ -1,3 +1,5 @@
+import { Capacitor } from "@capacitor/core";
+import { LocalNotifications } from "@capacitor/local-notifications";
 const STORAGE_KEY = "aquatrack_data_v1";
 
 // DADOS DO USUÁRIO
