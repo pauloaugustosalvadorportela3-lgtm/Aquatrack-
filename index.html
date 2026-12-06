@@ -91,7 +91,14 @@
 
       <div class="header-right">
         <span class="header-date" id="currentDate"></span>
-        <button id="editProfile" class="profile-button" title="Editar perfil">
+
+        <button
+          id="editProfile"
+          class="profile-button"
+          type="button"
+          title="Ver perfil"
+          aria-label="Abrir perfil"
+        >
           👤
         </button>
       </div>
@@ -229,11 +236,13 @@
             <div class="profile-avatar">👤</div>
             <div>
               <strong id="profileWeight">0 kg</strong>
-              <p class="muted" id="profileDetails">Idade e sexo não informados</p>
+              <p class="muted" id="profileDetails">
+                Idade e sexo não informados
+              </p>
             </div>
           </div>
 
-          <button id="editWeight" class="secondary-btn">
+          <button id="editWeight" class="secondary-btn" type="button">
             ✎ Editar perfil
           </button>
 
@@ -308,7 +317,9 @@
             <p class="eyebrow">APARÊNCIA</p>
             <h2 id="appearanceTitle">Tema</h2>
             <p class="muted">Escolha como o AquaTrack aparece neste dispositivo.</p>
-            <button id="toggleTheme" class="secondary-btn" type="button">Alternar tema claro/escuro</button>
+            <button id="toggleTheme" class="secondary-btn" type="button">
+              Alternar tema claro/escuro
+            </button>
           </section>
 
           <div class="settings-divider"></div>
@@ -334,6 +345,131 @@
       </footer>
     </main>
   </div>
+
+
+  <!-- PÁGINA SEPARADA DE PERFIL -->
+  <section id="profileScreen" class="profile-screen hidden">
+
+    <header class="topbar">
+      <a class="brand" href="#" aria-label="AquaTrack">
+        <span class="brand-icon">💧</span>
+        <span>Aqua<span class="brand-accent">Track</span></span>
+      </a>
+
+      <button
+        id="backToDashboard"
+        class="secondary-btn profile-back"
+        type="button"
+      >
+        ← Voltar
+      </button>
+    </header>
+
+    <main class="profile-page">
+
+      <div class="profile-page-heading">
+        <p class="eyebrow">CONFIGURAÇÕES DA CONTA</p>
+        <h1>Meu perfil</h1>
+        <p class="muted">
+          Consulte e atualize as informações do seu cadastro.
+        </p>
+      </div>
+
+      <article class="card profile-detail-card">
+
+        <div class="profile-detail-header">
+          <div class="profile-avatar profile-avatar-large">👤</div>
+          <div>
+            <h2>Dados pessoais</h2>
+            <p class="muted">Informações do seu cadastro inicial</p>
+          </div>
+        </div>
+
+        <!-- DADOS ATUAIS -->
+        <div class="profile-information">
+
+          <div class="profile-info-item">
+            <span>Idade</span>
+            <strong id="viewAge">--</strong>
+          </div>
+
+          <div class="profile-info-item">
+            <span>Peso</span>
+            <strong id="viewWeight">--</strong>
+          </div>
+
+          <div class="profile-info-item">
+            <span>Sexo</span>
+            <strong id="viewSex">--</strong>
+          </div>
+
+          <div class="profile-info-item">
+            <span>Meta diária atual</span>
+            <strong id="viewGoal">--</strong>
+          </div>
+
+        </div>
+
+        <div class="settings-divider"></div>
+
+        <!-- FORMULÁRIO DE EDIÇÃO -->
+        <form id="profileEditForm" class="profile-edit-form">
+
+          <p class="eyebrow">ATUALIZAR INFORMAÇÕES</p>
+          <h2>Editar perfil</h2>
+
+          <label for="editAgeInput">Idade</label>
+          <div class="weight-input">
+            <input
+              type="number"
+              id="editAgeInput"
+              min="4"
+              max="120"
+              step="1"
+              placeholder="Sua idade"
+              required
+            >
+            <span>anos</span>
+          </div>
+
+          <label for="editWeightInput">Peso atual</label>
+          <div class="weight-input">
+            <input
+              type="number"
+              id="editWeightInput"
+              min="1"
+              max="500"
+              step="0.1"
+              placeholder="Seu peso"
+              required
+            >
+            <span>kg</span>
+          </div>
+
+          <label for="editSexInput">Sexo utilizado na tabela de referência</label>
+          <select id="editSexInput" required>
+            <option value="">Selecione</option>
+            <option value="masculino">Masculino</option>
+            <option value="feminino">Feminino</option>
+          </select>
+
+          <p id="profileEditError" class="profile-error"></p>
+          <p id="profileEditFeedback" class="setting-status" aria-live="polite"></p>
+
+          <button type="submit" class="save-btn">
+            Salvar alterações
+          </button>
+
+        </form>
+      </article>
+
+      <p class="profile-page-footer">
+        AquaTrack — Acompanhe seus hábitos. Cuide de você.
+      </p>
+
+    </main>
+  </section>
+
 </div>
 
 <script type="module" src="./script.js"></script>
