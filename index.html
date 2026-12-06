@@ -1,0 +1,267 @@
+<!DOCTYPE html>
+<html lang="en">
+
+  <head>
+    <meta charset="UTF-8">
+    <title>HTML, CSS, JavaScript</title>
+    <link rel="stylesheet" href="./style.css">
+
+  </head>
+    
+  <body>
+  <div class="app">
+
+  <!-- TELA INICIAL -->
+  <section id="welcomeScreen" class="welcome-screen">
+    <div class="welcome-logo">
+      <span>💧</span>
+      <h1>Aqua<span>Track</span></h1>
+    </div>
+
+    <div class="welcome-content">
+      <div class="welcome-icon">💧</div>
+      <p class="eyebrow">SEU ESPAÇO DE HIDRATAÇÃO</p>
+      <h2>Vamos começar?</h2>
+      <p class="welcome-description">
+        Antes de continuar, queremos conhecer um pouco sobre você.
+        Informe seu peso para personalizar seu perfil.
+      </p>
+
+      <form id="profileForm">
+        <label for="weightInput">Qual é o seu peso atual?</label>
+
+        <div class="weight-input">
+          <input
+            type="number"
+            id="weightInput"
+            placeholder="Ex.: 69"
+            min="1"
+            max="500"
+            step="0.1"
+            required
+          >
+          <span>kg</span>
+        </div>
+
+        <p class="input-hint">Você poderá atualizar essa informação depois.</p>
+
+        <p id="profileError" class="profile-error"></p>
+
+        <button type="submit" class="start-btn">
+          Começar a acompanhar →
+        </button>
+      </form>
+    </div>
+
+    <p class="welcome-footer">Acompanhe seus hábitos. Cuide de você.</p>
+  </section>
+
+
+  <!-- PAINEL PRINCIPAL -->
+  <div id="dashboardScreen" class="hidden">
+
+    <header class="topbar">
+      <a class="brand" href="#">
+        <span class="brand-icon">💧</span>
+        <span>Aqua<span class="brand-accent">Track</span></span>
+      </a>
+
+      <div class="header-right">
+        <span class="header-date" id="currentDate"></span>
+        <button id="editProfile" class="profile-button" title="Editar perfil">
+          👤
+        </button>
+      </div>
+    </header>
+
+    <main>
+      <section class="welcome">
+        <div>
+          <p class="eyebrow">SEU ESPAÇO DE HIDRATAÇÃO</p>
+          <h1>Olá! <span>Vamos nos hidratar?</span></h1>
+          <p class="subtitle">
+            Pequenos hábitos fazem uma grande diferença.
+          </p>
+        </div>
+        <div class="water-decoration">〰</div>
+      </section>
+
+      <section class="dashboard">
+
+        <!-- CONSUMO -->
+        <article class="card main-card">
+          <div class="section-heading">
+            <div>
+              <p class="eyebrow">CONSUMO DE HOJE</p>
+              <h2>Seu progresso</h2>
+            </div>
+            <span class="live-dot">● AO VIVO</span>
+          </div>
+
+          <div class="progress-area">
+            <div class="water-circle" id="waterCircle">
+              <div class="circle-content">
+                <span class="water-emoji">💧</span>
+                <strong id="percentage">0%</strong>
+                <span>da sua meta</span>
+              </div>
+            </div>
+
+            <div class="consumption-info">
+              <p class="muted">Você já consumiu</p>
+
+              <div class="big-number">
+                <strong id="consumed">0</strong>
+                <span>ml</span>
+              </div>
+
+              <div class="divider"></div>
+
+              <p class="muted">Sua meta diária</p>
+              <h3 id="goalDisplay">2.200 ml</h3>
+              <p class="remaining" id="remaining">
+                Meta configurável
+              </p>
+            </div>
+          </div>
+
+          <div class="progress-track">
+            <div class="progress-fill" id="progressFill"></div>
+          </div>
+
+          <p class="progress-caption" id="progressCaption">
+            Vamos começar seu dia!
+          </p>
+        </article>
+
+
+        <!-- REGISTRO DE ÁGUA -->
+        <article class="card quick-card">
+          <p class="eyebrow">REGISTRO RÁPIDO</p>
+          <h2>Quanto você bebeu?</h2>
+          <p class="muted">Selecione a quantidade de água.</p>
+
+          <div class="quick-options">
+            <button class="amount-btn" data-amount="150">
+              <span>🥤</span><strong>150 ml</strong>
+            </button>
+
+            <button class="amount-btn" data-amount="250">
+              <span>🥛</span><strong>250 ml</strong>
+            </button>
+
+            <button class="amount-btn" data-amount="350">
+              <span>🧋</span><strong>350 ml</strong>
+            </button>
+
+            <button class="amount-btn" data-amount="500">
+              <span>🍶</span><strong>500 ml</strong>
+            </button>
+          </div>
+
+          <div class="custom-entry">
+            <input
+              type="number"
+              id="customAmount"
+              placeholder="Outra quantidade (ml)"
+              min="1"
+              max="5000"
+            >
+            <button id="addCustom" class="add-btn">
+              Adicionar
+            </button>
+          </div>
+
+          <p class="feedback" id="feedback" aria-live="polite"></p>
+        </article>
+      </section>
+
+
+      <!-- HISTÓRICO E CONFIGURAÇÕES -->
+      <section class="lower-grid">
+
+        <article class="card history-card">
+          <div class="section-heading">
+            <div>
+              <p class="eyebrow">SEUS REGISTROS</p>
+              <h2>Histórico semanal</h2>
+            </div>
+            <span class="history-icon">📊</span>
+          </div>
+
+          <div class="chart" id="weeklyChart"></div>
+
+          <div class="chart-footer">
+            <span>Consumo dos últimos 7 dias</span>
+            <strong id="weeklyAverage">Média: 0 ml</strong>
+          </div>
+        </article>
+
+
+        <article class="card settings-card">
+          <p class="eyebrow">PERSONALIZAÇÃO</p>
+          <h2>Seu perfil</h2>
+
+          <div class="profile-summary">
+            <div class="profile-avatar">👤</div>
+            <div>
+              <strong id="profileWeight">0 kg</strong>
+              <p class="muted">Peso cadastrado</p>
+            </div>
+          </div>
+
+          <button id="editWeight" class="secondary-btn">
+            ✎ Atualizar peso
+          </button>
+
+          <div class="settings-divider"></div>
+
+          <h2>Meta diária</h2>
+          <p class="muted">
+            Escolha uma meta de acompanhamento adequada às suas necessidades.
+          </p>
+
+          <div class="goal-input">
+            <input
+              type="number"
+              id="goalInput"
+              min="1"
+              max="10000"
+              value="2200"
+            >
+            <span>ml / dia</span>
+          </div>
+
+          <button id="saveGoal" class="save-btn">
+            Salvar meta
+          </button>
+
+          <div class="settings-divider"></div>
+
+          <div class="setting-row">
+            <div>
+              <strong>Registros de hoje</strong>
+              <p class="muted">Quantidade de adições</p>
+            </div>
+            <strong id="recordCount">0</strong>
+          </div>
+
+          <button id="undoLast" class="secondary-btn">
+            ↶ Desfazer último registro
+          </button>
+        </article>
+      </section>
+
+      <footer>
+        <div class="footer-brand">💧 AquaTrack</div>
+        <p>Acompanhe seus hábitos. Cuide de você.</p>
+        <small>Seus dados ficam armazenados neste navegador.</small>
+      </footer>
+    </main>
+  </div>
+</div>
+    <script  src="./script.js"></script>
+
+  </body>
+  
+</html>
