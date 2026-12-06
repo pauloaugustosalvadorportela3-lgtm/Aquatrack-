@@ -120,17 +120,29 @@ function formatDate(date) {
   });
 }
 
+function formatWeight(weight) {
+  return Number(weight).toLocaleString("pt-BR", {
+    maximumFractionDigits: 1
+  });
+}
+
+function formatSex(sex) {
+  return sex === "masculino" ? "Masculino" : "Feminino";
+}
+
 // ==========================================
-// NAVEGAÇÃO
+// NAVEGAÇÃO ENTRE TELAS
 // ==========================================
 
 function showWelcome() {
   document.getElementById("welcomeScreen").classList.remove("hidden");
   document.getElementById("dashboardScreen").classList.add("hidden");
+  document.getElementById("profileScreen").classList.add("hidden");
 }
 
 function showDashboard() {
   document.getElementById("welcomeScreen").classList.add("hidden");
+  document.getElementById("profileScreen").classList.add("hidden");
   document.getElementById("dashboardScreen").classList.remove("hidden");
 
   updateDate();
@@ -138,6 +150,54 @@ function showDashboard() {
   updateReminderControls();
   updateDashboard();
 }
+
+function showProfileScreen() {
+  if (!data.weight || !data.age || !data.sex) {
+    showWelcome();
+    return;
+  }
+
+  updateProfileScreen();
+
+  document.getElementById("welcomeScreen").classList.add("hidden");
+  document.getElementById("dashboardScreen").classList.add("hidden");
+  document.getElementById("profileScreen").classList.remove("hidden");
+
+  applyTheme();
+}
+
+function updateProfileScreen() {
+  document.getElementById("viewAge").textContent =
+    `${data.age} anos`;
+
+  document.getElementById("viewWeight").textContent =
+    `${formatWeight(data.weight)} kg`;
+
+  document.getElementById("viewSex").textContent =
+    formatSex(data.sex);
+
+  document.getElementById("viewGoal").textContent =
+    `${formatNumber(data.goal)} ml`;
+
+  document.getElementById("editAgeInput").value = data.age;
+  document.getElementById("editWeightInput").value = data.weight;
+  document.getElementById("editSexInput").value = data.sex;
+
+  document.getElementById("profileEditError").textContent = "";
+  document.getElementById("profileEditFeedback").textContent = "";
+}
+
+// Botão para voltar ao painel
+document.getElementById("backToDashboard")
+  .addEventListener("click", showDashboard);
+
+// Ícone de perfil do cabeçalho
+document.getElementById("editProfile")
+  .addEventListener("click", showProfileScreen);
+
+// Botão de edição dentro das configurações
+document.getElementById("editWeight")
+  .addEventListener("click", showProfileScreen);
 
 // ==========================================
 // CADASTRO INICIAL
@@ -170,8 +230,6 @@ document.getElementById("profileForm").addEventListener("submit", event => {
   data.weight = weight;
   data.sex = sex;
 
-  // Calcula automaticamente somente se a meta
-  // ainda não tiver sido personalizada manualmente.
   if (!data.goalCustomized) {
     const calculated = calculateGoal(weight, age, sex);
 
@@ -185,73 +243,71 @@ document.getElementById("profileForm").addEventListener("submit", event => {
 });
 
 // ==========================================
-// EDITAR PERFIL
+// EDITAR DADOS NA PÁGINA DE PERFIL
 // ==========================================
 
-function editProfile() {
-  const newAge = prompt(
-    "Informe sua idade em anos:",
-    data.age
-  );
+document.getElementById("profileEditForm")
+  .addEventListener("submit", event => {
+    event.preventDefault();
 
-  if (newAge === null) return;
+    const age = Number(
+      document.getElementById("editAgeInput").value
+    );
 
-  const age = Number(newAge);
+    const weight = Number(
+      document.getElementById("editWeightInput").value
+    );
 
-  if (!Number.isInteger(age) || age < 4 || age > 120) {
-    alert("Informe uma idade entre 4 e 120 anos.");
-    return;
-  }
+    const sex =
+      document.getElementById("editSexInput").value;
 
-  const newWeight = prompt(
-    "Informe seu peso em kg:",
-    data.weight
-  );
+    const error =
+      document.getElementById("profileEditError");
 
-  if (newWeight === null) return;
+    const feedback =
+      document.getElementById("profileEditFeedback");
 
-  const weight = Number(newWeight);
+    error.textContent = "";
+    feedback.textContent = "";
 
-  if (!Number.isFinite(weight) || weight <= 0 || weight > 500) {
-    alert("Digite um peso válido.");
-    return;
-  }
-
-  const newSex = prompt(
-    "Informe o sexo utilizado na tabela (masculino ou feminino):",
-    data.sex
-  );
-
-  if (newSex === null) return;
-
-  const sex = newSex.trim().toLowerCase();
-
-  if (!["masculino", "feminino"].includes(sex)) {
-    alert("Digite masculino ou feminino.");
-    return;
-  }
-
-  data.age = age;
-  data.weight = weight;
-  data.sex = sex;
-
-  if (!data.goalCustomized) {
-    const calculated = calculateGoal(weight, age, sex);
-
-    if (calculated !== null) {
-      data.goal = calculated;
+    if (!Number.isInteger(age) || age < 4 || age > 120) {
+      error.textContent =
+        "Informe uma idade entre 4 e 120 anos.";
+      return;
     }
-  }
 
-  saveData();
-  updateDashboard();
-}
+    if (!Number.isFinite(weight) || weight <= 0 || weight > 500) {
+      error.textContent = "Digite um peso válido.";
+      return;
+    }
 
-document.getElementById("editProfile")
-  .addEventListener("click", editProfile);
+    if (!["masculino", "feminino"].includes(sex)) {
+      error.textContent = "Selecione uma opção de sexo.";
+      return;
+    }
 
-document.getElementById("editWeight")
-  .addEventListener("click", editProfile);
+    // Atualiza os dados do usuário
+    data.age = age;
+    data.weight = weight;
+    data.sex = sex;
+
+    // Recalcula somente se a meta não foi personalizada
+    if (!data.goalCustomized) {
+      const calculated = calculateGoal(weight, age, sex);
+
+      if (calculated !== null) {
+        data.goal = calculated;
+      }
+    }
+
+    saveData();
+
+    updateProfileScreen();
+    updateDashboard();
+
+    document.getElementById("profileEditFeedback").textContent =
+      "Perfil atualizado com sucesso!";
+  });
 
 // ==========================================
 // REGISTRO DE ÁGUA
@@ -419,10 +475,10 @@ function updateDashboard() {
   document.getElementById("goalInput").value = goal;
 
   document.getElementById("profileWeight").textContent =
-    `${String(data.weight).replace(".", ",")} kg`;
+    `${formatWeight(data.weight)} kg`;
 
   document.getElementById("profileDetails").textContent =
-    `${data.age} anos • ${data.sex === "masculino" ? "Masculino" : "Feminino"}`;
+    `${data.age} anos • ${formatSex(data.sex)}`;
 
   document.getElementById("goalSource").textContent =
     data.goalCustomized
@@ -898,8 +954,6 @@ function initializeApp() {
   applyTheme();
   updateReminderControls();
 
-  // Usuários antigos que ainda não possuem idade e sexo
-  // serão direcionados ao cadastro para completar o perfil.
   if (
     data.weight &&
     data.age &&
