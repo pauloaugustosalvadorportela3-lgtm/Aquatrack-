@@ -12,6 +12,15 @@ try {
 data.goal = data.goal || 2200;
 data.weight = data.weight || null;
 data.days = data.days || {};
+data.reminders = {
+  enabled: false,
+  intervalMinutes: 60,
+  start: "08:00",
+  end: "21:00",
+  lastReminderAt: null,
+  ...(data.reminders || {})
+};
+data.theme = data.theme || "dark";
 
 // SALVAMENTO
 function saveData() {
@@ -64,6 +73,8 @@ function showDashboard() {
   document.getElementById("dashboardScreen").classList.remove("hidden");
 
   updateDate();
+  applyTheme();
+  updateReminderControls();
   updateDashboard();
 }
 
@@ -329,9 +340,166 @@ function updateDate() {
     formatted.charAt(0).toUpperCase() + formatted.slice(1);
 }
 
+
+// LEMBRETES (funcionam enquanto a página estiver aberta)
+function minutesFromTime(value) {
+  const [hours, minutes] = String(value || "00:00").split(":").map(Number);
+  return (hours * 60) + minutes;
+}
+
+function isWithinReminderWindow(now = new Date()) {
+  const current = now.getHours() * 60 + now.getMinutes();
+  const start = minutesFromTime(data.reminders.start);
+  const end = minutesFromTime(data.reminders.end);
+
+  if (start === end) return true;
+  if (start < end) return current >= start && current <= end;
+  return current >= start || current <= end;
+}
+
+function updateReminderControls() {
+  const enabled = document.getElementById("reminderEnabled");
+  const interval = document.getElementById("reminderInterval");
+  const start = document.getElementById("reminderStart");
+  const end = document.getElementById("reminderEnd");
+
+  if (!enabled) return;
+  enabled.checked = Boolean(data.reminders.enabled);
+  interval.value = String(data.reminders.intervalMinutes);
+  start.value = data.reminders.start;
+  end.value = data.reminders.end;
+  updateReminderStatus();
+}
+
+function updateReminderStatus(message) {
+  const status = document.getElementById("reminderStatus");
+  if (!status) return;
+
+  if (message) {
+    status.textContent = message;
+    return;
+  }
+
+  if (!data.reminders.enabled) {
+    status.textContent = "Lembretes desativados.";
+  } else if (!("Notification" in window)) {
+    status.textContent = "Este navegador não oferece notificações. Os lembretes visuais funcionam com a página aberta.";
+  } else if (Notification.permission !== "granted") {
+    status.textContent = "Ative as permissões do navegador para receber notificações.";
+  } else {
+    status.textContent = "Lembretes ativos enquanto esta página estiver aberta.";
+  }
+}
+
+function saveReminderSettings() {
+  const enabled = document.getElementById("reminderEnabled").checked;
+  const interval = Number(document.getElementById("reminderInterval").value);
+  const start = document.getElementById("reminderStart").value;
+  const end = document.getElementById("reminderEnd").value;
+
+  if (!start || !end || ![30, 45, 60, 90, 120].includes(interval)) {
+    updateReminderStatus("Confira o intervalo e os horários.");
+    return;
+  }
+
+  data.reminders.enabled = enabled;
+  data.reminders.intervalMinutes = interval;
+  data.reminders.start = start;
+  data.reminders.end = end;
+  data.reminders.lastReminderAt = new Date().toISOString();
+
+  saveData();
+  updateReminderControls();
+  updateReminderStatus(enabled
+    ? "Preferências salvas. O próximo intervalo começa agora."
+    : "Lembretes desativados.");
+}
+
+async function requestNotificationPermission() {
+  if (!("Notification" in window)) {
+    updateReminderStatus("Notificações não são compatíveis com este navegador.");
+    return;
+  }
+
+  if (!window.isSecureContext) {
+    updateReminderStatus("As notificações exigem uma conexão segura (HTTPS).");
+    return;
+  }
+
+  try {
+    const permission = await Notification.requestPermission();
+    if (permission === "granted") {
+      updateReminderStatus("Permissão concedida! Você poderá receber avisos com a página aberta.");
+      new Notification("AquaTrack", {
+        body: "Notificações ativadas. Você pode ajustar os lembretes nas configurações."
+      });
+    } else {
+      updateReminderStatus("Permissão não concedida. Você ainda pode usar os registros normalmente.");
+    }
+  } catch {
+    updateReminderStatus("Não foi possível solicitar a permissão neste navegador.");
+  }
+}
+
+function checkReminder() {
+  if (!data.reminders.enabled || !data.weight) return;
+  if (document.visibilityState === "hidden") return;
+
+  const now = new Date();
+  if (!isWithinReminderWindow(now)) return;
+
+  const last = data.reminders.lastReminderAt
+    ? new Date(data.reminders.lastReminderAt).getTime()
+    : 0;
+  const intervalMs = Number(data.reminders.intervalMinutes) * 60 * 1000;
+
+  if (Date.now() - last < intervalMs) return;
+
+  data.reminders.lastReminderAt = now.toISOString();
+  saveData();
+
+  const message = "Que tal fazer uma pausa e conferir se está na hora de beber água?";
+  showFeedback("Lembrete: faça uma pausa para se hidratar.");
+
+  if ("Notification" in window && Notification.permission === "granted") {
+    new Notification("AquaTrack 💧", { body: message, tag: "aquatrack-reminder" });
+  }
+}
+
+document.getElementById("saveReminders")?.addEventListener("click", saveReminderSettings);
+document.getElementById("enableNotifications")?.addEventListener("click", requestNotificationPermission);
+document.getElementById("reminderEnabled")?.addEventListener("change", event => {
+  data.reminders.enabled = event.target.checked;
+  saveData();
+  updateReminderStatus();
+});
+
+document.addEventListener("visibilitychange", () => {
+  if (document.visibilityState === "visible") checkReminder();
+});
+
+// TEMA CLARO/ESCURO
+function applyTheme() {
+  document.body.dataset.theme = data.theme;
+  const button = document.getElementById("toggleTheme");
+  if (button) {
+    button.textContent = data.theme === "dark"
+      ? "Mudar para tema claro"
+      : "Mudar para tema escuro";
+  }
+}
+
+document.getElementById("toggleTheme")?.addEventListener("click", () => {
+  data.theme = data.theme === "dark" ? "light" : "dark";
+  saveData();
+  applyTheme();
+});
+
 // INICIALIZAÇÃO
 function initializeApp() {
   saveData();
+  applyTheme();
+  updateReminderControls();
 
   if (data.weight) {
     showDashboard();
@@ -358,3 +526,5 @@ setInterval(() => {
     }
   }
 }, 30000);
+// Verifica lembretes periodicamente enquanto a página estiver aberta.
+setInterval(checkReminder, 30000);
