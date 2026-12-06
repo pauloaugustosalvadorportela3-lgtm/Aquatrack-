@@ -1,5 +1,7 @@
+
 import { Capacitor } from "@capacitor/core";
 import { LocalNotifications } from "@capacitor/local-notifications";
+
 const STORAGE_KEY = "aquatrack_data_v1";
 
 // DADOS DO USUÁRIO
@@ -14,6 +16,7 @@ try {
 data.goal = data.goal || 2200;
 data.weight = data.weight || null;
 data.days = data.days || {};
+
 data.reminders = {
   enabled: false,
   intervalMinutes: 60,
@@ -22,6 +25,7 @@ data.reminders = {
   lastReminderAt: null,
   ...(data.reminders || {})
 };
+
 data.theme = data.theme || "dark";
 
 // SALVAMENTO
@@ -271,7 +275,6 @@ function updateDashboard() {
 
   document.getElementById("goalInput").value = goal;
 
-  // MOSTRAR PESO DO PERFIL
   document.getElementById("profileWeight").textContent =
     `${String(data.weight).replace(".", ",")} kg`;
 
@@ -342,23 +345,38 @@ function updateDate() {
     formatted.charAt(0).toUpperCase() + formatted.slice(1);
 }
 
+// ==========================================
+// LEMBRETES DE HIDRATAÇÃO
+// ==========================================
 
-// LEMBRETES (funcionam enquanto a página estiver aberta)
+// DETECTAR APLICATIVO NATIVO
+function isNativeApp() {
+  return Capacitor.isNativePlatform();
+}
+
+// CONVERTER HORÁRIO EM MINUTOS
 function minutesFromTime(value) {
-  const [hours, minutes] = String(value || "00:00").split(":").map(Number);
+  const [hours, minutes] = String(value || "00:00")
+    .split(":")
+    .map(Number);
+
   return (hours * 60) + minutes;
 }
 
+// VERIFICAR HORÁRIO DOS LEMBRETES
 function isWithinReminderWindow(now = new Date()) {
   const current = now.getHours() * 60 + now.getMinutes();
+
   const start = minutesFromTime(data.reminders.start);
   const end = minutesFromTime(data.reminders.end);
 
   if (start === end) return true;
   if (start < end) return current >= start && current <= end;
+
   return current >= start || current <= end;
 }
 
+// ATUALIZAR CONTROLES
 function updateReminderControls() {
   const enabled = document.getElementById("reminderEnabled");
   const interval = document.getElementById("reminderInterval");
@@ -366,15 +384,19 @@ function updateReminderControls() {
   const end = document.getElementById("reminderEnd");
 
   if (!enabled) return;
+
   enabled.checked = Boolean(data.reminders.enabled);
   interval.value = String(data.reminders.intervalMinutes);
   start.value = data.reminders.start;
   end.value = data.reminders.end;
+
   updateReminderStatus();
 }
 
+// ATUALIZAR STATUS
 function updateReminderStatus(message) {
   const status = document.getElementById("reminderStatus");
+
   if (!status) return;
 
   if (message) {
@@ -384,23 +406,165 @@ function updateReminderStatus(message) {
 
   if (!data.reminders.enabled) {
     status.textContent = "Lembretes desativados.";
-  } else if (!("Notification" in window)) {
-    status.textContent = "Este navegador não oferece notificações. Os lembretes visuais funcionam com a página aberta.";
-  } else if (Notification.permission !== "granted") {
-    status.textContent = "Ative as permissões do navegador para receber notificações.";
+  } else if (isNativeApp()) {
+    status.textContent = "Lembretes nativos configurados no dispositivo.";
+  } else if ("Notification" in window) {
+    status.textContent = "Lembretes disponíveis enquanto a página estiver aberta.";
   } else {
-    status.textContent = "Lembretes ativos enquanto esta página estiver aberta.";
+    status.textContent = "Notificações indisponíveis neste navegador.";
   }
 }
 
-function saveReminderSettings() {
-  const enabled = document.getElementById("reminderEnabled").checked;
-  const interval = Number(document.getElementById("reminderInterval").value);
-  const start = document.getElementById("reminderStart").value;
-  const end = document.getElementById("reminderEnd").value;
+// IDENTIFICADORES EXCLUSIVOS DAS NOTIFICAÇÕES
+const AQUATRACK_NOTIFICATION_BASE = 410000;
+const AQUATRACK_NOTIFICATION_LIMIT = 410500;
 
-  if (!start || !end || ![30, 45, 60, 90, 120].includes(interval)) {
-    updateReminderStatus("Confira o intervalo e os horários.");
+// CANCELAR NOTIFICAÇÕES ANTIGAS DO AQUATRACK
+async function cancelAquatrackNotifications() {
+  const pending = await LocalNotifications.getPending();
+
+  const ownNotifications = pending.notifications
+    .filter(notification =>
+      notification.id >= AQUATRACK_NOTIFICATION_BASE &&
+      notification.id < AQUATRACK_NOTIFICATION_LIMIT
+    )
+    .map(notification => ({
+      id: notification.id
+    }));
+
+  if (ownNotifications.length > 0) {
+    await LocalNotifications.cancel({
+      notifications: ownNotifications
+    });
+  }
+}
+
+// CRIAR HORÁRIOS DOS PRÓXIMOS SETE DIAS
+function buildReminderNotifications() {
+  const notifications = [];
+  const now = new Date();
+
+  const interval = Number(data.reminders.intervalMinutes);
+  const startMinutes = minutesFromTime(data.reminders.start);
+  const endMinutes = minutesFromTime(data.reminders.end);
+
+  for (let day = 0; day < 7; day++) {
+    const startDate = new Date(now);
+
+    startDate.setDate(startDate.getDate() + day);
+
+    startDate.setHours(
+      Math.floor(startMinutes / 60),
+      startMinutes % 60,
+      0,
+      0
+    );
+
+    const endDate = new Date(startDate);
+
+    let duration = endMinutes - startMinutes;
+
+    if (duration <= 0) {
+      duration += 1440;
+    }
+
+    endDate.setMinutes(
+      endDate.getMinutes() + duration
+    );
+
+    let reminderDate = new Date(
+      startDate.getTime() + interval * 60000
+    );
+
+    while (
+      reminderDate <= endDate &&
+      notifications.length < 400
+    ) {
+      if (reminderDate > now) {
+        const id =
+          AQUATRACK_NOTIFICATION_BASE + notifications.length;
+
+        notifications.push({
+          id,
+          title: "AquaTrack 💧",
+          body: "Que tal fazer uma pausa e conferir se está na hora de beber água?",
+          schedule: {
+            at: new Date(reminderDate),
+            allowWhileIdle: true
+          }
+        });
+      }
+
+      reminderDate = new Date(
+        reminderDate.getTime() + interval * 60000
+      );
+    }
+  }
+
+  return notifications;
+}
+
+// PROGRAMAR NOTIFICAÇÕES NATIVAS
+async function scheduleNativeReminders() {
+  if (!isNativeApp()) return;
+
+  await cancelAquatrackNotifications();
+
+  if (!data.reminders.enabled || !data.weight) {
+    updateReminderStatus("Lembretes desativados.");
+    return;
+  }
+
+  const permission =
+    await LocalNotifications.checkPermissions();
+
+  if (permission.display !== "granted") {
+    updateReminderStatus(
+      "Toque em Permitir notificações para autorizar os avisos."
+    );
+    return;
+  }
+
+  const notifications = buildReminderNotifications();
+
+  if (notifications.length === 0) {
+    updateReminderStatus(
+      "Não há horários futuros para hoje. A programação será atualizada quando você abrir o aplicativo."
+    );
+    return;
+  }
+
+  await LocalNotifications.schedule({
+    notifications
+  });
+
+  updateReminderStatus(
+    `Lembretes programados! ${notifications.length} avisos preparados para os próximos dias.`
+  );
+}
+
+// SALVAR CONFIGURAÇÕES
+async function saveReminderSettings() {
+  const enabled =
+    document.getElementById("reminderEnabled").checked;
+
+  const interval =
+    Number(document.getElementById("reminderInterval").value);
+
+  const start =
+    document.getElementById("reminderStart").value;
+
+  const end =
+    document.getElementById("reminderEnd").value;
+
+  if (
+    !start ||
+    !end ||
+    ![30, 45, 60, 90, 120].includes(interval)
+  ) {
+    updateReminderStatus(
+      "Confira o intervalo e os horários."
+    );
     return;
   }
 
@@ -411,93 +575,201 @@ function saveReminderSettings() {
   data.reminders.lastReminderAt = new Date().toISOString();
 
   saveData();
-  updateReminderControls();
-  updateReminderStatus(enabled
-    ? "Preferências salvas. O próximo intervalo começa agora."
-    : "Lembretes desativados.");
-}
-
-async function requestNotificationPermission() {
-  if (!("Notification" in window)) {
-    updateReminderStatus("Notificações não são compatíveis com este navegador.");
-    return;
-  }
-
-  if (!window.isSecureContext) {
-    updateReminderStatus("As notificações exigem uma conexão segura (HTTPS).");
-    return;
-  }
 
   try {
-    const permission = await Notification.requestPermission();
-    if (permission === "granted") {
-      updateReminderStatus("Permissão concedida! Você poderá receber avisos com a página aberta.");
-      new Notification("AquaTrack", {
-        body: "Notificações ativadas. Você pode ajustar os lembretes nas configurações."
-      });
+    if (isNativeApp()) {
+      await scheduleNativeReminders();
     } else {
-      updateReminderStatus("Permissão não concedida. Você ainda pode usar os registros normalmente.");
+      updateReminderStatus(
+        enabled
+          ? "Preferências salvas. Os avisos funcionam com a página aberta."
+          : "Lembretes desativados."
+      );
     }
-  } catch {
-    updateReminderStatus("Não foi possível solicitar a permissão neste navegador.");
+  } catch (error) {
+    console.error(
+      "Erro ao programar lembretes:",
+      error
+    );
+
+    updateReminderStatus(
+      "Não foi possível programar os lembretes. Confira as permissões."
+    );
   }
 }
 
-function checkReminder() {
+// SOLICITAR PERMISSÃO
+async function requestNotificationPermission() {
+  try {
+    if (isNativeApp()) {
+      let permission =
+        await LocalNotifications.checkPermissions();
+
+      if (permission.display !== "granted") {
+        permission =
+          await LocalNotifications.requestPermissions();
+      }
+
+      if (permission.display !== "granted") {
+        updateReminderStatus(
+          "Permissão não concedida. Ative as notificações nas configurações do Android."
+        );
+        return;
+      }
+
+      if (data.reminders.enabled) {
+        await scheduleNativeReminders();
+      } else {
+        updateReminderStatus(
+          "Permissão concedida! Agora você pode ativar e salvar seus lembretes."
+        );
+      }
+
+      return;
+    }
+
+    if (!("Notification" in window)) {
+      updateReminderStatus(
+        "Notificações não são compatíveis com este navegador."
+      );
+      return;
+    }
+
+    const permission =
+      await Notification.requestPermission();
+
+    if (permission === "granted") {
+      updateReminderStatus(
+        "Permissão concedida! Os avisos funcionarão com a página aberta."
+      );
+
+      new Notification("AquaTrack", {
+        body: "Notificações ativadas!"
+      });
+    } else {
+      updateReminderStatus(
+        "Permissão não concedida."
+      );
+    }
+  } catch (error) {
+    console.error(
+      "Erro ao solicitar permissão:",
+      error
+    );
+
+    updateReminderStatus(
+      "Não foi possível solicitar a permissão."
+    );
+  }
+}
+
+// LEMBRETES DA VERSÃO WEB
+function checkBrowserReminder() {
+  if (isNativeApp()) return;
   if (!data.reminders.enabled || !data.weight) return;
   if (document.visibilityState === "hidden") return;
-
-  const now = new Date();
-  if (!isWithinReminderWindow(now)) return;
+  if (!isWithinReminderWindow()) return;
 
   const last = data.reminders.lastReminderAt
     ? new Date(data.reminders.lastReminderAt).getTime()
     : 0;
-  const intervalMs = Number(data.reminders.intervalMinutes) * 60 * 1000;
+
+  const intervalMs =
+    Number(data.reminders.intervalMinutes) * 60 * 1000;
 
   if (Date.now() - last < intervalMs) return;
 
-  data.reminders.lastReminderAt = now.toISOString();
+  data.reminders.lastReminderAt =
+    new Date().toISOString();
+
   saveData();
 
-  const message = "Que tal fazer uma pausa e conferir se está na hora de beber água?";
-  showFeedback("Lembrete: faça uma pausa para se hidratar.");
+  showFeedback(
+    "Lembrete: faça uma pausa para se hidratar."
+  );
 
-  if ("Notification" in window && Notification.permission === "granted") {
-    new Notification("AquaTrack 💧", { body: message, tag: "aquatrack-reminder" });
+  if (
+    "Notification" in window &&
+    Notification.permission === "granted"
+  ) {
+    new Notification("AquaTrack 💧", {
+      body: "Que tal fazer uma pausa e conferir se está na hora de beber água?"
+    });
   }
 }
 
-document.getElementById("saveReminders")?.addEventListener("click", saveReminderSettings);
-document.getElementById("enableNotifications")?.addEventListener("click", requestNotificationPermission);
-document.getElementById("reminderEnabled")?.addEventListener("change", event => {
-  data.reminders.enabled = event.target.checked;
-  saveData();
-  updateReminderStatus();
-});
+// EVENTO: SALVAR LEMBRETES
+document.getElementById("saveReminders")
+  ?.addEventListener("click", saveReminderSettings);
 
+// EVENTO: PERMITIR NOTIFICAÇÕES
+document.getElementById("enableNotifications")
+  ?.addEventListener("click", requestNotificationPermission);
+
+// EVENTO: ATIVAR OU DESATIVAR
+document.getElementById("reminderEnabled")
+  ?.addEventListener("change", async event => {
+    data.reminders.enabled = event.target.checked;
+
+    saveData();
+
+    if (isNativeApp()) {
+      try {
+        await scheduleNativeReminders();
+      } catch (error) {
+        console.error(error);
+
+        updateReminderStatus(
+          "Erro ao atualizar os lembretes."
+        );
+      }
+    } else {
+      updateReminderStatus();
+    }
+  });
+
+// ATUALIZAR QUANDO O APLICATIVO VOLTAR AO PRIMEIRO PLANO
 document.addEventListener("visibilitychange", () => {
-  if (document.visibilityState === "visible") checkReminder();
+  if (document.visibilityState === "visible") {
+    if (isNativeApp() && data.reminders.enabled) {
+      scheduleNativeReminders().catch(console.error);
+    } else {
+      checkBrowserReminder();
+    }
+  }
 });
 
+// ==========================================
 // TEMA CLARO/ESCURO
+// ==========================================
+
 function applyTheme() {
   document.body.dataset.theme = data.theme;
-  const button = document.getElementById("toggleTheme");
+
+  const button =
+    document.getElementById("toggleTheme");
+
   if (button) {
-    button.textContent = data.theme === "dark"
-      ? "Mudar para tema claro"
-      : "Mudar para tema escuro";
+    button.textContent =
+      data.theme === "dark"
+        ? "Mudar para tema claro"
+        : "Mudar para tema escuro";
   }
 }
 
-document.getElementById("toggleTheme")?.addEventListener("click", () => {
-  data.theme = data.theme === "dark" ? "light" : "dark";
-  saveData();
-  applyTheme();
-});
+document.getElementById("toggleTheme")
+  ?.addEventListener("click", () => {
+    data.theme =
+      data.theme === "dark" ? "light" : "dark";
 
+    saveData();
+    applyTheme();
+  });
+
+// ==========================================
 // INICIALIZAÇÃO
+// ==========================================
+
 function initializeApp() {
   saveData();
   applyTheme();
@@ -507,6 +779,20 @@ function initializeApp() {
     showDashboard();
   } else {
     showWelcome();
+  }
+
+  // ATUALIZAR NOTIFICAÇÕES NATIVAS
+  if (isNativeApp() && data.reminders.enabled) {
+    scheduleNativeReminders().catch(error => {
+      console.error(
+        "Erro ao restaurar lembretes:",
+        error
+      );
+
+      updateReminderStatus(
+        "Não foi possível restaurar os lembretes."
+      );
+    });
   }
 }
 
@@ -528,5 +814,6 @@ setInterval(() => {
     }
   }
 }, 30000);
-// Verifica lembretes periodicamente enquanto a página estiver aberta.
-setInterval(checkReminder, 30000);
+
+// VERIFICAR LEMBRETES DA VERSÃO WEB
+setInterval(checkBrowserReminder, 30000);
