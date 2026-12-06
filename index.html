@@ -1,9 +1,12 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="pt-BR">
 
   <head>
     <meta charset="UTF-8">
-    <title>HTML, CSS, JavaScript</title>
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+    <meta name="theme-color" content="#08121e">
+    <meta name="description" content="AquaTrack — acompanhe seus registros de hidratação.">
+    <title>AquaTrack — Monitoramento de hidratação</title>
     <link rel="stylesheet" href="./style.css">
 
   </head>
@@ -235,6 +238,55 @@
           <button id="saveGoal" class="save-btn">
             Salvar meta
           </button>
+
+          <div class="settings-divider"></div>
+
+          <section class="reminder-settings" aria-labelledby="reminderTitle">
+            <p class="eyebrow">ROTINA</p>
+            <h2 id="reminderTitle">Lembretes de hidratação</h2>
+            <p class="muted">Configure avisos enquanto o AquaTrack estiver aberto.</p>
+
+            <label class="toggle-row" for="reminderEnabled">
+              <span>
+                <strong>Ativar lembretes</strong>
+                <small>Você pode pausar quando quiser.</small>
+              </span>
+              <input type="checkbox" id="reminderEnabled">
+            </label>
+
+            <label class="field-label" for="reminderInterval">Intervalo</label>
+            <select id="reminderInterval" class="setting-select">
+              <option value="30">A cada 30 minutos</option>
+              <option value="45">A cada 45 minutos</option>
+              <option value="60" selected>A cada 1 hora</option>
+              <option value="90">A cada 1 hora e 30 minutos</option>
+              <option value="120">A cada 2 horas</option>
+            </select>
+
+            <div class="time-fields">
+              <label>
+                <span class="field-label">Começar às</span>
+                <input type="time" id="reminderStart" value="08:00">
+              </label>
+              <label>
+                <span class="field-label">Parar às</span>
+                <input type="time" id="reminderEnd" value="21:00">
+              </label>
+            </div>
+
+            <button id="saveReminders" class="save-btn">Salvar lembretes</button>
+            <button id="enableNotifications" class="secondary-btn">Permitir notificações</button>
+            <p id="reminderStatus" class="setting-status" aria-live="polite"></p>
+          </section>
+
+          <div class="settings-divider"></div>
+
+          <section class="appearance-settings" aria-labelledby="appearanceTitle">
+            <p class="eyebrow">APARÊNCIA</p>
+            <h2 id="appearanceTitle">Tema</h2>
+            <p class="muted">Escolha como o AquaTrack aparece neste dispositivo.</p>
+            <button id="toggleTheme" class="secondary-btn" type="button">Alternar tema claro/escuro</button>
+          </section>
 
           <div class="settings-divider"></div>
 
